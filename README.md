@@ -80,3 +80,25 @@ python -m unittest discover -s tests -v
 - .github/workflows/check.yml GitHub 上的自动测试。
 
 本目录可单独建为 GitHub 仓库。data/、源 CSV、完整年报、凭证及本机环境文件留在本地。项目默认监听本机回环地址，适合课堂演示与本地复现。
+
+## 批量扩充公开年报
+
+已有正式预测缓存时，可直接以预测清单为输入扩充年报覆盖。批量采集使用 requests 与 PyMuPDF；执行后模型预测文件保持原有口径。
+
+~~~bash
+python -m pip install -r requirements-harvest.txt
+python -m finreport.harvest
+~~~
+
+默认遍历 2025 至 2020 年，分页建立两市 1–4 月公告清单并缓存。以目标财年对应的基期、证券代码和 4 月 30 日截止日选择最近的有效年报全文。公告列表时间和原文 URL 中的披露日须一致。截止日同日存在多个候选版本时转人工核查。若年报版本与预测财务记录的披露日不同，页面会显示对应日期差异。PDF 提取会验证证券代码及财年；扫描件、文本不足、无法核对封面与下载失败均记录在本地覆盖表中。
+
+逐份写入 data/coverage.sqlite3，网页会实时读取已经落库的原文证据。只取一个年份或先验证少量 PDF，可设置参数：
+
+~~~bash
+python -m finreport.harvest --years 2025 --limit 30
+python -m finreport.harvest --years 2025 2024 --retry-failures
+~~~
+
+第二次执行会复用已下载的公告目录并略过已完成的 PDF。遇到网站限流或拒绝访问时任务暂停。全文 PDF 仅用于本地提取，导出的风险条目保留公告链接、日期、物理页码及原文节选。较早试取的固定样例也可继续独立使用。若尚缺预测缓存，可从本地课程数据执行前文的准备步骤。
+
+发布目录仅包含源码、README、依赖清单、自动检查和内置演示。正式预测缓存、批量公告目录、全文年报、采集日志和私有环境应保留在本地 data/。GitHub 上的独立演示可直接运行。

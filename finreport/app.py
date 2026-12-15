@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 from threading import BoundedSemaphore
 from urllib.parse import parse_qs
 from urllib.request import Request, ProxyHandler, build_opener
@@ -98,6 +99,7 @@ def evidence_summary(report, income_date, cutoff, ai_model=None):
             finally:
                 AI_LOCK.release()
     source = {k: report[k] for k in ("title", "url", "disclosed", "page_count")}
+    source["version_check"] = report.get("match_basis", "indexed")
     source["same_date"] = report["disclosed"] == income_date
     items = [{**row, "url": f'{report["url"]}#page={row["page"]}'} for row in chosen]
     return {"status": "ok" if items else "no_matches", "items": items,
@@ -115,6 +117,17 @@ def create_app(data_dir="data", ai_model=None):
     reports = dict(demo["reports"])
     if (data_dir / "reports.json").is_file():
         reports.update(read_json(data_dir / "reports.json"))
+    evidence_db = data_dir / "coverage.sqlite3"
+
+    def collected(key=None):
+        if not evidence_db.is_file():
+            return None if key else set()
+        with sqlite3.connect(evidence_db, timeout=3) as conn:
+            if key:
+                row = conn.execute("SELECT report FROM coverage WHERE key=? AND report IS NOT NULL", (key,)).fetchone()
+                return json.loads(row[0]) if row else None
+            return {row[0] for row in conn.execute("SELECT key FROM coverage WHERE report IS NOT NULL")}
+
     coverage = {}
     for key in records:
         code, year = key.split("/")
@@ -146,10 +159,11 @@ def create_app(data_dir="data", ai_model=None):
         for past in sorted(y for y in coverage[code] if y <= year):
             point = records[f"{code}/{past}"]
             trend.append({"year": past, "prediction": point["prediction"], "baseline": point["baseline"]})
-        risk = evidence_summary(reports.get(key), row["income_date"], cutoff,
+        document = collected(key) or reports.get(key)
+        risk = evidence_summary(document, row["income_date"], cutoff,
                                 ai_model if use_ai else None)
         return {
-            "code": code, "name": NAME.get(code, code), "year": year, "base_year": year - 1,
+            "code": code, "name": NAME.get(code) or (document or {}).get("company") or code, "year": year, "base_year": year - 1,
             "cutoff": cutoff, "prediction": row["prediction"], "baseline": row["baseline"],
             "delta_pp": (row["prediction"] - row["baseline"]) * 100,
             "income_date": row["income_date"], "excluded_from_scoring": row["excluded_from_scoring"],
@@ -172,7 +186,7 @@ def create_app(data_dir="data", ai_model=None):
                 filename, kind = STATIC[path]
                 return reply(200, (ROOT / "static" / filename).read_bytes(), kind)
             if path == "/api/catalog" and method == "GET":
-                return reply(200, catalog)
+                return reply(200, {**catalog, "report_count": len((reports.keys() | collected()) & records.keys())})
             if path == "/api/analysis" and method == "GET":
                 args = parse_qs(environ["QUERY_STRING"], max_num_fields=4, keep_blank_values=True)
                 raw_year = args.get("year", [""])[0]

@@ -59,6 +59,9 @@ function renderRisk(risk) {
     const block = element("div", undefined, "source");
     block.append(safeLink(risk.source.title + " ↗", risk.source.url));
     block.append(element("p", "披露日 " + risk.source.disclosed + " · 共 " + risk.source.page_count + " 个 PDF 页"));
+    if (risk.source.version_check === "financial_disclosure_date") {
+      block.append(element("p", "已匹配财务披露日。截止日前的其它年报版本仍在复核。"));
+    }
     if (!risk.source.same_date) {
       block.append(element("p", "原文披露日与预测财务数据记录日不同。该报告在截止日前已公开。"));
     }
