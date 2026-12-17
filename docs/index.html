@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="按历史披露时点查询年度 ROA 预测和可回溯的年报风险证据。">
+  <title>年报观察台 · 财报与盈利分析</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./pages-api.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a href="./" class="brand"><span class="mark" aria-hidden="true">▥</span><span>年报观察台</span></a>
+    <div class="top-right"><span id="dataset" class="badge">载入数据</span><a href="#method">研究口径</a></div>
+  </div>
+</header>
+<main class="shell">
+  <section class="intro">
+    <p class="overline">沪深 A 股 · 2020–2025 历史回测</p>
+    <h1>上市公司财报分析</h1>
+    <p>回到年报披露时点，查看全年 ROA 预测与当时已公开的风险证据。</p>
+    <form id="query" class="query">
+      <label>股票代码<input required id="code" name="code" value="600519" maxlength="9" autocomplete="off" spellcheck="false" placeholder="如 600519"></label>
+      <label>目标财年<select id="year" name="year" aria-label="目标财年"></select></label>
+      <button id="submit" type="submit">分析财报 <span aria-hidden="true">↗</span></button>
+    </form>
+    <div class="examples"><span>试查公司</span><div id="examples"></div></div>
+    <p id="coverage" class="coverage"></p>
+  </section>
+  <div id="error" class="alert" role="alert" hidden></div>
+  <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
+  <section id="results" hidden aria-labelledby="company">
+    <div class="company-line">
+      <div><p class="overline" id="identity"></p><h2 id="company"></h2></div>
+      <button id="download" class="quiet">下载分析报告 ↓</button>
+    </div>
+    <div class="metrics">
+      <article class="metric primary"><h3>预测 ROA</h3><strong id="prediction">—</strong><p>2017 起训 · SVR</p></article>
+      <article class="metric"><h3>基期 ROA</h3><strong id="baseline">—</strong><p id="baseYear"></p></article>
+      <article class="metric"><h3>预测较基期</h3><strong id="delta">—</strong><p>预测值 − 基期值 · 百分点</p></article>
+    </div>
+    <div id="case-note" class="alert subdued" hidden></div>
+    <div class="detail">
+      <section class="card trend" aria-labelledby="trend-heading">
+        <div class="card-head"><div><h3 id="trend-heading">历史预测对照</h3><p>截至所选目标财年 · 单位 %</p></div></div>
+        <div class="table-overflow"><table><thead><tr><th scope="col">目标财年</th><th scope="col">SVR 预测</th><th scope="col">基期 ROA</th></tr></thead><tbody id="trend"></tbody></table></div>
+        <p class="card-note">各年度按当年的 4 月 30 日独立重训和预测。</p>
+      </section>
+      <section class="card evidence" aria-labelledby="risk-heading">
+        <div class="card-head"><div><h3 id="risk-heading">风险摘要与原文</h3><p id="risk-mode"></p></div>
+          <button id="ai" class="quiet" type="button" hidden>AI 重选证据</button>
+        </div>
+        <div id="source"></div>
+        <div id="risks"></div>
+      </section>
+    </div>
+    <details id="method" class="method">
+      <summary>研究口径与本轮训练记录</summary>
+      <div><p>预测标的为目标财年归母净利润 ÷ 基期期末总资产。对照直接沿用基期 ROA。SVR 使用 14 项财务特征，以预测日为训练标签截止日，与研究 Notebook 的剔除后重训口径一致。</p>
+      <dl id="audit"></dl><p>财报文本用于定位和核验风险证据。页码按 PDF 实际页序计，原文以披露文件为准。</p></div>
+    </details>
+  </section>
+</main>
+<footer>年报观察台 <span>财务大数据分析与 AI 应用 · 研究原型</span></footer>
+</body>
+</html>
